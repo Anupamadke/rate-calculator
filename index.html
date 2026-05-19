@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agency Rate Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f7fb;
+    --panel: #ffffff;
+    --border: #e5e9f2;
+    --text: #1a2236;
+    --muted: #6b7591;
+    --primary: #4a5cf5;
+    --primary-dark: #3344d1;
+    --primary-soft: #eef0ff;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --shadow: 0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px;
+    background: #0f172a;
+    color: #cbd5e1;
+    padding: 24px 0;
+    flex-shrink: 0;
+  }
+  .sidebar h1 {
+    color: #fff;
+    font-size: 18px;
+    padding: 0 24px 24px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 16px;
+    letter-spacing: -.3px;
+  }
+  .sidebar h1 small { display: block; font-size: 11px; color: #64748b; font-weight: 400; margin-top: 4px; letter-spacing: 0; }
+  .sidebar nav button {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: #cbd5e1;
+    padding: 11px 24px;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    transition: background .15s;
+    border-left: 3px solid transparent;
+  }
+  .sidebar nav button:hover { background: #1e293b; color: #fff; }
+  .sidebar nav button.active { background: #1e293b; color: #fff; border-left-color: var(--primary); font-weight: 500; }
+  .sidebar nav .group-title {
+    color: #475569;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    padding: 16px 24px 8px;
+    font-weight: 600;
+  }
+  .main {
+    flex: 1;
+    padding: 28px 36px;
+    overflow-x: hidden;
+  }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .page-header h2 { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+  .page-header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-header h3 { font-size: 15px; font-weight: 600; }
+  .card-header p { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { background: #fafbfd; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  tbody tr:last-child td { border-bottom: none; }
+  td .muted { color: var(--muted); font-size: 12px; }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(74,92,245,.12);
+  }
+  label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+  .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+  button.btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s;
+  }
+  button.btn:hover { background: var(--primary-dark); }
+  button.btn.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  button.btn.secondary:hover { background: #f1f3f9; }
+  button.btn.danger { background: var(--danger); }
+  button.btn.danger:hover { background: #b91c1c; }
+  button.btn.success { background: var(--success); }
+  button.btn.small { padding: 6px 11px; font-size: 12px; }
+  button.btn.icon { background: transparent; color: var(--muted); padding: 4px 8px; }
+  button.btn.icon:hover { color: var(--danger); background: #fef2f2; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-weight: 500;
+  }
+  .badge.green { background: #dcfce7; color: #166534; }
+  .badge.orange { background: #ffedd5; color: #9a3412; }
+
+  .row { display: flex; gap: 10px; align-items: center; }
+  .grow { flex: 1; }
+  .flex-end { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Proposal builder */
+  .service-block {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .service-block-header {
+    background: #f7f9fc;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .service-block-header h4 { font-size: 14px; font-weight: 600; }
+  .service-block-body { padding: 14px 16px; }
+  .line-item {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 0.8fr 1.2fr 38px;
+    gap: 8px;
+    align-items: center;
+    padding: 7px 0;
+  }
+  .line-item.creative-line {
+    grid-template-columns: 1.5fr 0.7fr 0.7fr 1.5fr 1.2fr 38px;
+  }
+  .line-item .calc { font-size: 12px; color: var(--muted); text-align: right; }
+  .line-item .calc strong { color: var(--text); }
+  .sub-header {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin: 14px 0 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .totals-card {
+    background: #f7f9fc;
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 8px;
+  }
+  .totals-line { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+  .totals-line.grand {
+    border-top: 2px solid var(--text);
+    margin-top: 8px;
+    padding-top: 10px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .totals-line .muted { color: var(--muted); }
+
+  .empty-state { text-align: center; padding: 28px; color: var(--muted); font-size: 13px; }
+  .empty-state h4 { color: var(--text); margin-bottom: 6px; font-size: 15px; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 7px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.15);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: transform .25s, opacity .25s;
+    z-index: 1000;
+    font-size: 13px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.danger { background: var(--danger); }
+  .toast.success { background: var(--success); }
+
+  .hidden { display: none !important; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15,23,42,.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500;
+  }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 560px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 16px; font-size: 17px; }
+
+  /* Print styles */
+  @media print {
+    .sidebar, .no-print { display: none !important; }
+    .main { padding: 0; }
+    .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; }
+    body { background: #fff; }
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px 16px;
+  }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat .value { font-size: 22px; font-weight: 600; margin-top: 4px; letter-spacing: -.3px; }
+  .stat .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar no-print">
+    <h1>Agency Rates<small>Local rate calculator</small></h1>
+    <nav>
+      <button data-page="dashboard" class="active">Dashboard</button>
+      <button data-page="build">New Proposal</button>
+      <button data-page="proposals">Saved Proposals</button>
+      <div class="group-title">Admin</div>
+      <button data-page="employees">Employees</button>
+      <button data-page="services">Services</button>
+      <button data-page="creatives">Creative Types</button>
+      <button data-page="settings">Settings</button>
+    </nav>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================================
+   STATE & STORAGE
+   ========================================================================= */
+const LS_KEY = 'agencyRateCalc_v1';
+
+const DEFAULT_STATE = {
+  settings: {
+    hoursPerMonth: 208,
+    gstPercent: 18,
+    currency: '₹',
+    agencyName: 'Your Agency'
+  },
+  employees: [
+    { id: 'e1', name: 'Rajesh Kumar', role: 'Performance Marketer (Head)', salary: 80000 },
+    { id: 'e2', name: 'Priya Sharma', role: 'Social Media Manager', salary: 50000 },
+    { id: 'e3', name: 'Amit Patel', role: 'Graphic Designer', salary: 35000 },
+    { id: 'e4', name: 'Sneha Reddy', role: 'Senior Graphic Designer', salary: 50000 },
+    { id: 'e5', name: 'Vikram Singh', role: 'Video Editor', salary: 40000 },
+    { id: 'e6', name: 'Anjali Mehta', role: 'Animator', salary: 55000 },
+    { id: 'e7', name: 'Rohit Gupta', role: 'Copywriter', salary: 30000 },
+    { id: 'e8', name: 'Kavya Iyer', role: 'WhatsApp Specialist', salary: 28000 },
+    { id: 'e9', name: 'Arjun Nair', role: 'SEO / GMB Specialist', salary: 35000 },
+    { id: 'e10', name: 'Neha Joshi', role: 'Junior Performance Marketer', salary: 30000 }
+  ],
+  services: [
+    { id: 's1', name: 'WhatsApp Marketing',    baseCharge: 20000, marginType: 'percent', marginValue: 30 },
+    { id: 's2', name: 'Facebook Ads',          baseCharge: 20000, marginType: 'percent', marginValue: 30 },
+    { id: 's3', name: 'Google Ads',            baseCharge: 20000, marginType: 'percent', marginValue: 30 },
+    { id: 's4', name: 'Google My Business',    baseCharge: 20000, marginType: 'percent', marginValue: 30 },
+    { id: 's5', name: 'Social Media Marketing',baseCharge: 40000, marginType: 'percent', marginValue: 30 }
+  ],
+  creativeTypes: [
+    { id: 'c1', name: 'Static Post',  defaultHours: 1,   defaultRole: 'Graphic Designer' },
+    { id: 'c2', name: 'Carousel',     defaultHours: 2,   defaultRole: 'Graphic Designer' },
+    { id: 'c3', name: 'Story',        defaultHours: 0.5, defaultRole: 'Graphic Designer' },
+    { id: 'c4', name: 'Video Reel',   defaultHours: 3,   defaultRole: 'Video Editor' },
+    { id: 'c5', name: 'Custom Video', defaultHours: 6,   defaultRole: 'Animator' }
+  ],
+  proposals: [],
+  draft: null
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    // shallow-merge defaults so new keys appear if we update
+    return { ...structuredClone(DEFAULT_STATE), ...parsed };
+  } catch (e) {
+    console.error('loadState', e);
+    return structuredClone(DEFAULT_STATE);
+  }
+}
+function saveState() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+function uid(prefix='id') {
+  return prefix + '_' + Math.random().toString(36).slice(2,9);
+}
+
+/* =========================================================================
+   HELPERS
+   ========================================================================= */
+function fmt(n) {
+  if (isNaN(n) || n === null || n === undefined) return state.settings.currency + '0';
+  return state.settings.currency + Math.round(n).toLocaleString('en-IN');
+}
+function fmtNum(n, d=2) {
+  if (isNaN(n)) return '0';
+  return Number(n.toFixed(d)).toLocaleString('en-IN');
+}
+function hourlyRate(employee) {
+  if (!employee || !employee.salary) return 0;
+  const hrs = state.settings.hoursPerMonth || 208;
+  return employee.salary / hrs;
+}
+function getEmployee(id) { return state.employees.find(e => e.id === id); }
+function getService(id) { return state.services.find(s => s.id === id); }
+function getCreative(id) { return state.creativeTypes.find(c => c.id === id); }
+
+function toast(msg, kind='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + kind + ' show';
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+function confirmDelete(name) {
+  return confirm(`Delete "${name}"? This cannot be undone.`);
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+/* =========================================================================
+   ROUTING
+   ========================================================================= */
+const pages = {
+  dashboard: renderDashboard,
+  build: renderBuild,
+  proposals: renderProposalsList,
+  employees: renderEmployees,
+  services: renderServices,
+  creatives: renderCreatives,
+  settings: renderSettings
+};
+let currentPage = 'dashboard';
+let editingProposalId = null;
+
+function navigate(page, params={}) {
+  currentPage = page;
+  if (params.proposalId !== undefined) editingProposalId = params.proposalId;
+  document.querySelectorAll('.sidebar nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === page);
+  });
+  pages[page]();
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('.sidebar nav button').forEach(b => {
+  b.addEventListener('click', () => navigate(b.dataset.page));
+});
+
+/* =========================================================================
+   DASHBOARD
+   ========================================================================= */
+function renderDashboard() {
+  const totalEmps = state.employees.length;
+  const totalSalary = state.employees.reduce((s,e)=>s+(+e.salary||0),0);
+  const avgHourly = totalEmps ? totalSalary / totalEmps / state.settings.hoursPerMonth : 0;
+  const proposalCount = state.proposals.length;
+  const totalProposed = state.proposals.reduce((s,p)=>s+(p.totals?.grandTotal||0),0);
+
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>Dashboard</h2>
+        <p>Overview of your agency's rates and proposals.</p>
+      </div>
+      <div>
+        <button class="btn" onclick="navigate('build')">+ New Proposal</button>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="label">Team Size</div><div class="value">${totalEmps}</div><div class="sub">employees on roster</div></div>
+      <div class="stat"><div class="label">Monthly Payroll</div><div class="value">${fmt(totalSalary)}</div><div class="sub">total salaries</div></div>
+      <div class="stat"><div class="label">Avg Hourly Rate</div><div class="value">${fmt(avgHourly)}</div><div class="sub">across team</div></div>
+      <div class="stat"><div class="label">Saved Proposals</div><div class="value">${proposalCount}</div><div class="sub">total value ${fmt(totalProposed)}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div><h3>Services & Base Rates</h3><p>Your current service offerings</p></div>
+        <button class="btn small secondary" onclick="navigate('services')">Manage</button>
+      </div>
+      <table>
+        <thead><tr><th>Service</th><th>Base Monthly</th><th>Default Margin</th></tr></thead>
+        <tbody>
+          ${state.services.map(s => `
+            <tr>
+              <td>${escapeHtml(s.name)}</td>
+              <td>${fmt(s.baseCharge)}</td>
+              <td>${s.marginType === 'percent' ? s.marginValue + '%' : fmt(s.marginValue)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div><h3>Recent Proposals</h3></div>
+        <button class="btn small secondary" onclick="navigate('proposals')">View all</button>
+      </div>
+      ${proposalCount === 0
+        ? `<div class="empty-state"><h4>No proposals yet</h4>Create your first proposal to see it here.</div>`
+        : `<table>
+            <thead><tr><th>Client</th><th>Created</th><th>Services</th><th>Total</th><th></th></tr></thead>
+            <tbody>
+              ${state.proposals.slice(-5).reverse().map(p => `
+                <tr>
+                  <td><strong>${escapeHtml(p.clientName)}</strong></td>
+                  <td class="muted">${new Date(p.createdAt).toLocaleDateString('en-IN')}</td>
+                  <td>${p.services.length} service(s)</td>
+                  <td><strong>${fmt(p.totals.grandTotal)}</strong></td>
+                  <td><button class="btn small secondary" onclick="navigate('build', {proposalId: '${p.id}'})">Open</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`
+      }
+    </div>
+  `;
+}
+
+/* =========================================================================
+   EMPLOYEES
+   ========================================================================= */
+function renderEmployees() {
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div><h2>Employees</h2><p>Roster, salaries, and computed hourly rates (salary ÷ ${state.settings.hoursPerMonth} hrs).</p></div>
+      <button class="btn" onclick="addEmployee()">+ Add Employee</button>
+    </div>
+    <div class="card">
+      <table id="emp-table">
+        <thead>
+          <tr>
+            <th style="width:25%">Name</th>
+            <th style="width:30%">Role / Service Area</th>
+            <th style="width:18%">Monthly Salary</th>
+            <th style="width:15%">Hourly Rate</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.employees.map(emp => `
+            <tr data-id="${emp.id}">
+              <td><input value="${escapeHtml(emp.name)}" oninput="updateEmployee('${emp.id}','name',this.value)"></td>
+              <td><input value="${escapeHtml(emp.role)}" oninput="updateEmployee('${emp.id}','role',this.value)"></td>
+              <td><input type="number" value="${emp.salary}" oninput="updateEmployee('${emp.id}','salary',this.value)"></td>
+              <td><strong class="hourly-cell">${fmt(hourlyRate(emp))}</strong><div class="muted">per hour</div></td>
+              <td><button class="btn icon" onclick="deleteEmployee('${emp.id}')" title="Delete">✕</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      ${state.employees.length === 0 ? '<div class="empty-state"><h4>No employees yet</h4>Add team members to start building proposals.</div>' : ''}
+    </div>
+  `;
+}
+function addEmployee() {
+  state.employees.push({ id: uid('e'), name: 'New Employee', role: 'Role', salary: 30000 });
+  saveState();
+  renderEmployees();
+}
+function updateEmployee(id, field, value) {
+  const emp = getEmployee(id);
+  if (!emp) return;
+  if (field === 'salary') emp.salary = +value || 0;
+  else emp[field] = value;
+  saveState();
+  // live-update hourly cell
+  const row = document.querySelector(`#emp-table tr[data-id="${id}"]`);
+  if (row) row.querySelector('.hourly-cell').textContent = fmt(hourlyRate(emp));
+}
+function deleteEmployee(id) {
+  const emp = getEmployee(id);
+  if (!emp) return;
+  if (!confirmDelete(emp.name)) return;
+  state.employees = state.employees.filter(e => e.id !== id);
+  saveState();
+  renderEmployees();
+}
+
+/* =========================================================================
+   SERVICES
+   ========================================================================= */
+function renderServices() {
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div><h2>Services</h2><p>Base monthly charge + default profit margin per service.</p></div>
+      <button class="btn" onclick="addService()">+ Add Service</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:35%">Service Name</th>
+            <th style="width:20%">Base Monthly Charge</th>
+            <th style="width:15%">Margin Type</th>
+            <th style="width:20%">Margin Value</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.services.map(s => `
+            <tr>
+              <td><input value="${escapeHtml(s.name)}" oninput="updateService('${s.id}','name',this.value)"></td>
+              <td><input type="number" value="${s.baseCharge}" oninput="updateService('${s.id}','baseCharge',this.value)"></td>
+              <td>
+                <select onchange="updateService('${s.id}','marginType',this.value)">
+                  <option value="percent" ${s.marginType==='percent'?'selected':''}>Percentage (%)</option>
+                  <option value="flat" ${s.marginType==='flat'?'selected':''}>Flat amount</option>
+                </select>
+              </td>
+              <td><input type="number" value="${s.marginValue}" oninput="updateService('${s.id}','marginValue',this.value)"></td>
+              <td><button class="btn icon" onclick="deleteService('${s.id}')" title="Delete">✕</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      ${state.services.length === 0 ? '<div class="empty-state"><h4>No services yet</h4>Add the services your agency offers.</div>' : ''}
+    </div>
+  `;
+}
+function addService() {
+  state.services.push({ id: uid('s'), name: 'New Service', baseCharge: 20000, marginType: 'percent', marginValue: 30 });
+  saveState();
+  renderServices();
+}
+function updateService(id, field, value) {
+  const s = getService(id);
+  if (!s) return;
+  if (field === 'baseCharge' || field === 'marginValue') s[field] = +value || 0;
+  else s[field] = value;
+  saveState();
+}
+function deleteService(id) {
+  const s = getService(id);
+  if (!s) return;
+  if (!confirmDelete(s.name)) return;
+  state.services = state.services.filter(x => x.id !== id);
+  saveState();
+  renderServices();
+}
+
+/* =========================================================================
+   CREATIVE TYPES
+   ========================================================================= */
+function renderCreatives() {
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div><h2>Creative Types</h2><p>Default hours-to-build for each creative format.</p></div>
+      <button class="btn" onclick="addCreative()">+ Add Creative Type</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:35%">Creative Type</th>
+            <th style="width:25%">Default Hours per Unit</th>
+            <th style="width:35%">Typically Made By</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.creativeTypes.map(c => `
+            <tr>
+              <td><input value="${escapeHtml(c.name)}" oninput="updateCreative('${c.id}','name',this.value)"></td>
+              <td><input type="number" step="0.25" value="${c.defaultHours}" oninput="updateCreative('${c.id}','defaultHours',this.value)"></td>
+              <td><input value="${escapeHtml(c.defaultRole||'')}" oninput="updateCreative('${c.id}','defaultRole',this.value)"></td>
+              <td><button class="btn icon" onclick="deleteCreative('${c.id}')" title="Delete">✕</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      ${state.creativeTypes.length === 0 ? '<div class="empty-state"><h4>No creative types yet</h4>Add formats like Carousel, Reel, Custom Video.</div>' : ''}
+    </div>
+  `;
+}
+function addCreative() {
+  state.creativeTypes.push({ id: uid('c'), name: 'New Creative', defaultHours: 1, defaultRole: '' });
+  saveState();
+  renderCreatives();
+}
+function updateCreative(id, field, value) {
+  const c = getCreative(id);
+  if (!c) return;
+  if (field === 'defaultHours') c[field] = +value || 0;
+  else c[field] = value;
+  saveState();
+}
+function deleteCreative(id) {
+  const c = getCreative(id);
+  if (!c) return;
+  if (!confirmDelete(c.name)) return;
+  state.creativeTypes = state.creativeTypes.filter(x => x.id !== id);
+  saveState();
+  renderCreatives();
+}
+
+/* =========================================================================
+   SETTINGS
+   ========================================================================= */
+function renderSettings() {
+  const s = state.settings;
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div><h2>Settings</h2><p>Global configuration for rates and tax.</p></div>
+    </div>
+    <div class="card" style="max-width:560px">
+      <div class="form-row cols-2">
+        <div>
+          <label>Agency Name</label>
+          <input value="${escapeHtml(s.agencyName)}" oninput="updateSetting('agencyName',this.value)">
+        </div>
+        <div>
+          <label>Currency Symbol</label>
+          <input value="${escapeHtml(s.currency)}" oninput="updateSetting('currency',this.value)">
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div>
+          <label>Working Hours per Month</label>
+          <input type="number" value="${s.hoursPerMonth}" oninput="updateSetting('hoursPerMonth',this.value)">
+          <div class="muted" style="font-size:11px;margin-top:4px">Used to derive hourly rate (salary ÷ hours). Default 208 (8 hrs × 26 days).</div>
+        </div>
+        <div>
+          <label>GST %</label>
+          <input type="number" step="0.5" value="${s.gstPercent}" oninput="updateSetting('gstPercent',this.value)">
+          <div class="muted" style="font-size:11px;margin-top:4px">Applied at the final stage of every proposal.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:560px">
+      <div class="card-header"><div><h3>Data</h3><p>Export, import, or reset.</p></div></div>
+      <div class="row">
+        <button class="btn secondary small" onclick="exportData()">Export JSON Backup</button>
+        <button class="btn secondary small" onclick="importData()">Import Backup</button>
+        <button class="btn danger small" onclick="resetData()">Reset Everything</button>
+      </div>
+    </div>
+  `;
+}
+function updateSetting(field, value) {
+  if (field === 'hoursPerMonth' || field === 'gstPercent') state.settings[field] = +value || 0;
+  else state.settings[field] = value;
+  saveState();
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'rate-calculator-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Backup downloaded', 'success');
+}
+function importData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        saveState();
+        toast('Imported successfully', 'success');
+        renderSettings();
+      } catch(err) {
+        toast('Invalid JSON file', 'danger');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+function resetData() {
+  if (!confirm('Reset ALL data to defaults? This wipes employees, services, creatives, and proposals.')) return;
+  state = structuredClone(DEFAULT_STATE);
+  saveState();
+  toast('Data reset', 'success');
+  renderSettings();
+}
+
+/* =========================================================================
+   PROPOSAL BUILDER
+   ========================================================================= */
+let draft = null;
+
+function blankDraft() {
+  return {
+    id: null,
+    clientName: '',
+    notes: '',
+    discount: { type: 'flat', value: 0 },
+    services: []
+  };
+}
+function blankServiceLine(serviceId='') {
+  return {
+    serviceId,
+    overrideBaseCharge: null, // null = use service default
+    overrideMarginType: null,
+    overrideMarginValue: null,
+    teamHours: [],     // { employeeId, hours, note }
+    creatives: []      // { typeId, count, hoursEach, employeeId }
+  };
+}
+
+function renderBuild() {
+  // load draft: editing existing or fresh
+  if (editingProposalId) {
+    const existing = state.proposals.find(p => p.id === editingProposalId);
+    draft = existing ? structuredClone(existing) : blankDraft();
+  } else if (state.draft) {
+    draft = state.draft;
+  } else {
+    draft = blankDraft();
+  }
+  editingProposalId = null;
+  buildProposalUI();
+}
+
+function buildProposalUI() {
+  const employeeOpts = state.employees.map(e =>
+    `<option value="${e.id}">${escapeHtml(e.name)} — ${escapeHtml(e.role)} (${fmt(hourlyRate(e))}/hr)</option>`
+  ).join('');
+  const serviceOpts = state.services.map(s =>
+    `<option value="${s.id}">${escapeHtml(s.name)} — ${fmt(s.baseCharge)} base</option>`
+  ).join('');
+  const creativeOpts = state.creativeTypes.map(c =>
+    `<option value="${c.id}">${escapeHtml(c.name)} (${c.defaultHours} hr default)</option>`
+  ).join('');
+
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>${draft.id ? 'Edit Proposal' : 'New Proposal'}</h2>
+        <p>Build a custom rate for this client. Totals update live.</p>
+      </div>
+      <div class="row no-print">
+        <button class="btn secondary" onclick="discardDraft()">Discard</button>
+        <button class="btn success" onclick="saveDraft()">${draft.id ? 'Save Changes' : 'Save Proposal'}</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-row cols-2">
+        <div>
+          <label>Client Name *</label>
+          <input id="d-clientName" value="${escapeHtml(draft.clientName)}" oninput="draft.clientName=this.value;persistDraft()">
+        </div>
+        <div>
+          <label>Add Service</label>
+          <select id="d-addService" onchange="if(this.value){addServiceLine(this.value);this.value=''}">
+            <option value="">+ Select a service to add…</option>
+            ${serviceOpts}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="services-list"></div>
+
+    <div class="card no-print">
+      <div class="card-header"><div><h3>Adjustments</h3><p>Optional discount applied before GST.</p></div></div>
+      <div class="form-row cols-3">
+        <div>
+          <label>Discount Type</label>
+          <select onchange="draft.discount.type=this.value;persistDraft();renderTotals()">
+            <option value="flat" ${draft.discount.type==='flat'?'selected':''}>Flat amount</option>
+            <option value="percent" ${draft.discount.type==='percent'?'selected':''}>Percentage (%)</option>
+          </select>
+        </div>
+        <div>
+          <label>Discount Value</label>
+          <input type="number" value="${draft.discount.value}" oninput="draft.discount.value=+this.value||0;persistDraft();renderTotals()">
+        </div>
+        <div>
+          <label>Internal Notes</label>
+          <input value="${escapeHtml(draft.notes||'')}" oninput="draft.notes=this.value;persistDraft()">
+        </div>
+      </div>
+    </div>
+
+    <div id="totals-container" class="card"></div>
+
+    <!-- Hidden templates for re-render -->
+    <datalist id="dl-employees">${employeeOpts}</datalist>
+    <datalist id="dl-creatives">${creativeOpts}</datalist>
+  `;
+  renderServiceLines();
+  renderTotals();
+}
+
+function persistDraft() {
+  state.draft = draft;
+  saveState();
+}
+
+function addServiceLine(serviceId) {
+  const line = blankServiceLine(serviceId);
+  // auto-add a default team member if performance / marketing service
+  draft.services.push(line);
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+function removeServiceLine(idx) {
+  draft.services.splice(idx, 1);
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+
+function addTeamHour(serviceIdx) {
+  const defaultEmp = state.employees[0];
+  draft.services[serviceIdx].teamHours.push({
+    employeeId: defaultEmp ? defaultEmp.id : '',
+    hours: 10,
+    note: ''
+  });
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+function updateTeamHour(serviceIdx, hourIdx, field, value) {
+  const t = draft.services[serviceIdx].teamHours[hourIdx];
+  if (field === 'hours') t.hours = +value || 0;
+  else t[field] = value;
+  persistDraft();
+  renderTotals();
+}
+function removeTeamHour(serviceIdx, hourIdx) {
+  draft.services[serviceIdx].teamHours.splice(hourIdx, 1);
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+
+function addCreativeLine(serviceIdx) {
+  const c = state.creativeTypes[0];
+  const defaultEmp = state.employees.find(e => c && c.defaultRole && e.role.toLowerCase().includes((c.defaultRole||'').toLowerCase()))
+                  || state.employees[0];
+  draft.services[serviceIdx].creatives.push({
+    typeId: c ? c.id : '',
+    count: 4,
+    hoursEach: c ? c.defaultHours : 1,
+    employeeId: defaultEmp ? defaultEmp.id : ''
+  });
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+function updateCreativeLine(serviceIdx, idx, field, value) {
+  const item = draft.services[serviceIdx].creatives[idx];
+  if (field === 'typeId') {
+    item.typeId = value;
+    const ct = getCreative(value);
+    if (ct) {
+      item.hoursEach = ct.defaultHours;
+      // auto-pick employee by matching role if currently unset or generic
+      const matchEmp = state.employees.find(e => ct.defaultRole && e.role.toLowerCase().includes(ct.defaultRole.toLowerCase()));
+      if (matchEmp) item.employeeId = matchEmp.id;
+    }
+  } else if (field === 'count' || field === 'hoursEach') {
+    item[field] = +value || 0;
+  } else {
+    item[field] = value;
+  }
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+function removeCreativeLine(serviceIdx, idx) {
+  draft.services[serviceIdx].creatives.splice(idx, 1);
+  persistDraft();
+  renderServiceLines();
+  renderTotals();
+}
+
+function updateServiceOverride(serviceIdx, field, value) {
+  const line = draft.services[serviceIdx];
+  if (field === 'overrideBaseCharge') line.overrideBaseCharge = value === '' ? null : (+value || 0);
+  else if (field === 'overrideMarginValue') line.overrideMarginValue = value === '' ? null : (+value || 0);
+  else if (field === 'overrideMarginType') line.overrideMarginType = value === '' ? null : value;
+  persistDraft();
+  renderTotals();
+}
+
+function renderServiceLines() {
+  const container = document.getElementById('services-list');
+  if (!container) return;
+  if (draft.services.length === 0) {
+    container.innerHTML = `<div class="card"><div class="empty-state"><h4>No services added yet</h4>Pick a service from the dropdown above to begin.</div></div>`;
+    return;
+  }
+  const employeeOpts = state.employees.map(e =>
+    `<option value="${e.id}">${escapeHtml(e.name)} — ${escapeHtml(e.role)} (${fmt(hourlyRate(e))}/hr)</option>`
+  ).join('');
+  const creativeOpts = state.creativeTypes.map(c =>
+    `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+  ).join('');
+
+  container.innerHTML = draft.services.map((line, sIdx) => {
+    const service = getService(line.serviceId);
+    if (!service) return '';
+    const baseCharge = line.overrideBaseCharge ?? service.baseCharge;
+    const marginType = line.overrideMarginType ?? service.marginType;
+    const marginValue = line.overrideMarginValue ?? service.marginValue;
+
+    return `
+      <div class="service-block">
+        <div class="service-block-header">
+          <h4>${escapeHtml(service.name)} <span class="badge">${sIdx+1}</span></h4>
+          <button class="btn icon no-print" onclick="removeServiceLine(${sIdx})" title="Remove service">✕</button>
+        </div>
+        <div class="service-block-body">
+
+          <div class="form-row cols-3">
+            <div>
+              <label>Base Monthly Charge</label>
+              <input type="number" value="${baseCharge}" placeholder="${service.baseCharge}"
+                oninput="updateServiceOverride(${sIdx},'overrideBaseCharge',this.value)">
+              <div class="muted" style="font-size:11px;margin-top:3px">Default: ${fmt(service.baseCharge)}</div>
+            </div>
+            <div>
+              <label>Margin Type</label>
+              <select onchange="updateServiceOverride(${sIdx},'overrideMarginType',this.value)">
+                <option value="percent" ${marginType==='percent'?'selected':''}>Percentage (%)</option>
+                <option value="flat" ${marginType==='flat'?'selected':''}>Flat amount</option>
+              </select>
+            </div>
+            <div>
+              <label>Margin Value</label>
+              <input type="number" value="${marginValue}"
+                oninput="updateServiceOverride(${sIdx},'overrideMarginValue',this.value)">
+              <div class="muted" style="font-size:11px;margin-top:3px">${marginType==='percent'?'% over labor + base':'flat ₹ added'}</div>
+            </div>
+          </div>
+
+          <div class="sub-header">
+            <span>Team Allocations · hours × hourly rate</span>
+            <button class="btn small secondary no-print" onclick="addTeamHour(${sIdx})">+ Add Member</button>
+          </div>
+          ${line.teamHours.length === 0
+            ? `<div class="muted" style="font-size:12px;padding:6px 0">No team hours allocated yet.</div>`
+            : line.teamHours.map((t, hIdx) => {
+                const emp = getEmployee(t.employeeId);
+                const rate = emp ? hourlyRate(emp) : 0;
+                const cost = rate * (+t.hours||0);
+                return `
+                <div class="line-item">
+                  <select onchange="updateTeamHour(${sIdx},${hIdx},'employeeId',this.value)">${employeeOpts.replace(`value="${t.employeeId}"`, `value="${t.employeeId}" selected`)}</select>
+                  <input value="${escapeHtml(t.note||'')}" placeholder="Note (optional)" oninput="updateTeamHour(${sIdx},${hIdx},'note',this.value)">
+                  <input type="number" step="0.5" value="${t.hours}" placeholder="hours" oninput="updateTeamHour(${sIdx},${hIdx},'hours',this.value)">
+                  <div class="calc">${fmtNum(t.hours||0)} hr × ${fmt(rate)} = <strong>${fmt(cost)}</strong></div>
+                  <button class="btn icon no-print" onclick="removeTeamHour(${sIdx},${hIdx})">✕</button>
+                </div>`;
+              }).join('')
+          }
+
+          <div class="sub-header">
+            <span>Creatives · count × hours × hourly rate</span>
+            <button class="btn small secondary no-print" onclick="addCreativeLine(${sIdx})">+ Add Creative</button>
+          </div>
+          ${line.creatives.length === 0
+            ? `<div class="muted" style="font-size:12px;padding:6px 0">No creatives added yet.</div>`
+            : line.creatives.map((c, cIdx) => {
+                const ct = getCreative(c.typeId);
+                const emp = getEmployee(c.employeeId);
+                const rate = emp ? hourlyRate(emp) : 0;
+                const totalHrs = (+c.count||0) * (+c.hoursEach||0);
+                const cost = totalHrs * rate;
+                return `
+                <div class="line-item creative-line">
+                  <select onchange="updateCreativeLine(${sIdx},${cIdx},'typeId',this.value)">${creativeOpts.replace(`value="${c.typeId}"`, `value="${c.typeId}" selected`)}</select>
+                  <input type="number" min="0" value="${c.count}" placeholder="count" oninput="updateCreativeLine(${sIdx},${cIdx},'count',this.value)">
+                  <input type="number" step="0.25" value="${c.hoursEach}" placeholder="hrs each" oninput="updateCreativeLine(${sIdx},${cIdx},'hoursEach',this.value)">
+                  <select onchange="updateCreativeLine(${sIdx},${cIdx},'employeeId',this.value)">${employeeOpts.replace(`value="${c.employeeId}"`, `value="${c.employeeId}" selected`)}</select>
+                  <div class="calc">${fmtNum(totalHrs)} hr × ${fmt(rate)} = <strong>${fmt(cost)}</strong></div>
+                  <button class="btn icon no-print" onclick="removeCreativeLine(${sIdx},${cIdx})">✕</button>
+                </div>`;
+              }).join('')
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================================
+   TOTALS CALCULATION
+   ========================================================================= */
+function computeTotals() {
+  const breakdown = [];
+  let serviceSubtotal = 0;
+  let baseSubtotal = 0;
+  let laborSubtotal = 0;
+  let marginSubtotal = 0;
+
+  draft.services.forEach((line, idx) => {
+    const service = getService(line.serviceId);
+    if (!service) return;
+    const baseCharge = line.overrideBaseCharge ?? service.baseCharge;
+    const marginType = line.overrideMarginType ?? service.marginType;
+    const marginValue = line.overrideMarginValue ?? service.marginValue;
+
+    let labor = 0;
+    line.teamHours.forEach(t => {
+      const emp = getEmployee(t.employeeId);
+      if (emp) labor += hourlyRate(emp) * (+t.hours || 0);
+    });
+    line.creatives.forEach(c => {
+      const emp = getEmployee(c.employeeId);
+      if (emp) labor += hourlyRate(emp) * (+c.count||0) * (+c.hoursEach||0);
+    });
+
+    const preMargin = baseCharge + labor;
+    const margin = marginType === 'percent'
+      ? preMargin * (marginValue / 100)
+      : marginValue;
+    const lineTotal = preMargin + margin;
+
+    breakdown.push({
+      idx: idx+1,
+      name: service.name,
+      baseCharge, labor, preMargin, margin, marginType, marginValue, lineTotal
+    });
+    serviceSubtotal += lineTotal;
+    baseSubtotal += baseCharge;
+    laborSubtotal += labor;
+    marginSubtotal += margin;
+  });
+
+  let discountAmt = 0;
+  if (draft.discount.type === 'percent') {
+    discountAmt = serviceSubtotal * ((+draft.discount.value || 0) / 100);
+  } else {
+    discountAmt = +draft.discount.value || 0;
+  }
+  const afterDiscount = Math.max(0, serviceSubtotal - discountAmt);
+  const gstAmt = afterDiscount * ((+state.settings.gstPercent || 0) / 100);
+  const grandTotal = afterDiscount + gstAmt;
+
+  return { breakdown, baseSubtotal, laborSubtotal, marginSubtotal, serviceSubtotal, discountAmt, afterDiscount, gstAmt, grandTotal };
+}
+
+function renderTotals() {
+  const t = computeTotals();
+  document.getElementById('totals-container').innerHTML = `
+    <div class="card-header"><div><h3>Cost Breakdown</h3><p>Live calculation per service · GST applied at final stage.</p></div></div>
+    ${t.breakdown.length === 0
+      ? `<div class="empty-state">Add services above to see the breakdown.</div>`
+      : `<table>
+          <thead><tr><th>#</th><th>Service</th><th>Base</th><th>Labor</th><th>Subtotal</th><th>Margin</th><th>Service Total</th></tr></thead>
+          <tbody>
+            ${t.breakdown.map(b => `
+              <tr>
+                <td>${b.idx}</td>
+                <td><strong>${escapeHtml(b.name)}</strong></td>
+                <td>${fmt(b.baseCharge)}</td>
+                <td>${fmt(b.labor)}</td>
+                <td>${fmt(b.preMargin)}</td>
+                <td>${fmt(b.margin)}<div class="muted" style="font-size:11px">${b.marginType==='percent'? b.marginValue+'%':'flat'}</div></td>
+                <td><strong>${fmt(b.lineTotal)}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`
+    }
+
+    <div class="totals-card">
+      <div class="totals-line"><span class="muted">Base Charges</span><span>${fmt(t.baseSubtotal)}</span></div>
+      <div class="totals-line"><span class="muted">Labor Cost</span><span>${fmt(t.laborSubtotal)}</span></div>
+      <div class="totals-line"><span class="muted">Profit Margin</span><span>${fmt(t.marginSubtotal)}</span></div>
+      <div class="totals-line"><span><strong>Subtotal</strong></span><span><strong>${fmt(t.serviceSubtotal)}</strong></span></div>
+      ${t.discountAmt > 0 ? `<div class="totals-line"><span class="muted">Discount${draft.discount.type==='percent'? ' ('+draft.discount.value+'%)':''}</span><span style="color:var(--danger)">− ${fmt(t.discountAmt)}</span></div>` : ''}
+      <div class="totals-line"><span class="muted">After Discount</span><span>${fmt(t.afterDiscount)}</span></div>
+      <div class="totals-line"><span class="muted">GST (${state.settings.gstPercent}%)</span><span>${fmt(t.gstAmt)}</span></div>
+      <div class="totals-line grand"><span>Grand Total / Month</span><span>${fmt(t.grandTotal)}</span></div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   SAVE / LOAD / DELETE PROPOSALS
+   ========================================================================= */
+function saveDraft() {
+  if (!draft.clientName.trim()) {
+    toast('Please enter a client name', 'danger');
+    document.getElementById('d-clientName')?.focus();
+    return;
+  }
+  if (draft.services.length === 0) {
+    toast('Add at least one service', 'danger');
+    return;
+  }
+  const totals = computeTotals();
+  if (draft.id) {
+    const idx = state.proposals.findIndex(p => p.id === draft.id);
+    if (idx >= 0) {
+      state.proposals[idx] = { ...draft, totals, updatedAt: new Date().toISOString() };
+    }
+  } else {
+    draft.id = uid('p');
+    draft.createdAt = new Date().toISOString();
+    state.proposals.push({ ...draft, totals });
+  }
+  state.draft = null;
+  saveState();
+  toast('Proposal saved', 'success');
+  navigate('proposals');
+}
+function discardDraft() {
+  if (!confirm('Discard current proposal? Unsaved changes will be lost.')) return;
+  state.draft = null;
+  saveState();
+  navigate('dashboard');
+}
+
+function renderProposalsList() {
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div><h2>Saved Proposals</h2><p>${state.proposals.length} proposal(s) saved locally.</p></div>
+      <button class="btn" onclick="navigate('build')">+ New Proposal</button>
+    </div>
+    ${state.proposals.length === 0
+      ? `<div class="card"><div class="empty-state"><h4>No proposals saved yet</h4>Click "New Proposal" to create one.</div></div>`
+      : `<div class="card"><table>
+        <thead><tr><th>Client</th><th>Created</th><th>Services</th><th>Subtotal</th><th>GST</th><th>Total</th><th class="no-print"></th></tr></thead>
+        <tbody>
+          ${[...state.proposals].reverse().map(p => `
+            <tr>
+              <td><strong>${escapeHtml(p.clientName)}</strong>${p.notes? `<div class="muted">${escapeHtml(p.notes)}</div>`:''}</td>
+              <td class="muted">${new Date(p.createdAt).toLocaleDateString('en-IN')}</td>
+              <td>${p.services.map(s => escapeHtml((getService(s.serviceId)||{}).name || '?')).join(', ')}</td>
+              <td>${fmt(p.totals.afterDiscount)}</td>
+              <td>${fmt(p.totals.gstAmt)}</td>
+              <td><strong>${fmt(p.totals.grandTotal)}</strong></td>
+              <td class="no-print" style="white-space:nowrap">
+                <button class="btn small secondary" onclick="navigate('build', {proposalId:'${p.id}'})">Edit</button>
+                <button class="btn small secondary" onclick="duplicateProposal('${p.id}')">Duplicate</button>
+                <button class="btn small secondary" onclick="printProposal('${p.id}')">Print</button>
+                <button class="btn small danger" onclick="deleteProposal('${p.id}')">Delete</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div>`
+    }
+  `;
+}
+function duplicateProposal(id) {
+  const p = state.proposals.find(x => x.id === id);
+  if (!p) return;
+  const copy = structuredClone(p);
+  copy.id = uid('p');
+  copy.clientName = p.clientName + ' (copy)';
+  copy.createdAt = new Date().toISOString();
+  state.proposals.push(copy);
+  saveState();
+  renderProposalsList();
+  toast('Duplicated', 'success');
+}
+function deleteProposal(id) {
+  const p = state.proposals.find(x => x.id === id);
+  if (!p) return;
+  if (!confirmDelete(p.clientName)) return;
+  state.proposals = state.proposals.filter(x => x.id !== id);
+  saveState();
+  renderProposalsList();
+}
+function printProposal(id) {
+  const p = state.proposals.find(x => x.id === id);
+  if (!p) return;
+  const win = window.open('', '_blank');
+  const t = p.totals;
+  win.document.write(`
+    <html><head><title>${escapeHtml(p.clientName)} — Proposal</title>
+    <style>
+      body{font-family:-apple-system,Segoe UI,sans-serif;padding:40px;color:#1a2236;max-width:800px;margin:0 auto}
+      h1{margin-bottom:4px;font-size:24px}.muted{color:#6b7591}
+      table{width:100%;border-collapse:collapse;margin:20px 0}
+      th,td{padding:10px;text-align:left;border-bottom:1px solid #e5e9f2;font-size:13px}
+      th{background:#f7f9fc;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#6b7591}
+      .totals{margin-top:20px;background:#f7f9fc;padding:20px;border-radius:8px}
+      .totals-line{display:flex;justify-content:space-between;padding:5px 0}
+      .grand{border-top:2px solid #1a2236;padding-top:10px;margin-top:8px;font-size:18px;font-weight:700}
+      .header{display:flex;justify-content:space-between;align-items:start;border-bottom:2px solid #1a2236;padding-bottom:16px}
+    </style></head><body>
+    <div class="header">
+      <div>
+        <h1>${escapeHtml(state.settings.agencyName)}</h1>
+        <div class="muted">Service Proposal</div>
+      </div>
+      <div style="text-align:right">
+        <div><strong>${escapeHtml(p.clientName)}</strong></div>
+        <div class="muted">${new Date(p.createdAt).toLocaleDateString('en-IN', {day:'numeric', month:'long', year:'numeric'})}</div>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>#</th><th>Service</th><th>Base</th><th>Labor</th><th>Margin</th><th>Total</th></tr></thead>
+      <tbody>
+        ${t.breakdown.map(b => `<tr>
+          <td>${b.idx}</td><td><strong>${escapeHtml(b.name)}</strong></td>
+          <td>${fmt(b.baseCharge)}</td><td>${fmt(b.labor)}</td>
+          <td>${fmt(b.margin)}</td><td><strong>${fmt(b.lineTotal)}</strong></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div class="totals-line"><span class="muted">Subtotal</span><span>${fmt(t.serviceSubtotal)}</span></div>
+      ${t.discountAmt>0? `<div class="totals-line"><span class="muted">Discount</span><span>− ${fmt(t.discountAmt)}</span></div>`:''}
+      <div class="totals-line"><span class="muted">GST (${state.settings.gstPercent}%)</span><span>${fmt(t.gstAmt)}</span></div>
+      <div class="totals-line grand"><span>Grand Total / Month</span><span>${fmt(t.grandTotal)}</span></div>
+    </div>
+
+    ${p.notes? `<div style="margin-top:24px"><strong>Notes:</strong><div class="muted">${escapeHtml(p.notes)}</div></div>`:''}
+
+    <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script>
+    </body></html>
+  `);
+  win.document.close();
+}
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+navigate('dashboard');
+</script>
+</body>
+</html>
